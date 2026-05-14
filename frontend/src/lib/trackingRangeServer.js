@@ -30,8 +30,16 @@ export function resolveTrackingMatch(userId, range, searchParams) {
         endExclusive = new Date(now.getFullYear(), now.getMonth(), now.getDate());
     } else if (range === "week") {
         start = new Date(now.getTime() - 7 * 24 * 60 * 60 * 1000);
+    } else if (range === "lastWeek") {
+        // Previous non-overlapping 7-day window (rolling), used for "vs last week" comparisons.
+        start = new Date(now.getTime() - 14 * 24 * 60 * 60 * 1000);
+        endExclusive = new Date(now.getTime() - 7 * 24 * 60 * 60 * 1000);
     } else if (range === "month") {
         start = new Date(now.getTime() - 30 * 24 * 60 * 60 * 1000);
+    } else if (range === "lastMonth") {
+        // Previous non-overlapping 30-day window (rolling), used for "vs last month" comparisons.
+        start = new Date(now.getTime() - 60 * 24 * 60 * 60 * 1000);
+        endExclusive = new Date(now.getTime() - 30 * 24 * 60 * 60 * 1000);
     } else {
         start = new Date(0);
     }

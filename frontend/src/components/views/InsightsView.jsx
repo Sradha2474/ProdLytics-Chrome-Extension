@@ -40,6 +40,9 @@ export default function InsightsView() {
     const [loading, setLoading] = useState(true);
     const [lastUpdated, setLastUpdated] = useState(null);
     const [weekStats, setWeekStats] = useState(null);
+    const [monthStats, setMonthStats] = useState(null);
+    const [lastWeekStats, setLastWeekStats] = useState(null);
+    const [lastMonthStats, setLastMonthStats] = useState(null);
     const [reflectionTick, setReflectionTick] = useState(0);
 
     const synchronizeInsights = useCallback(async () => {
@@ -52,6 +55,9 @@ export default function InsightsView() {
                 goalsService.getObjectives(),
                 trackingService.getDeepWorkHistory(),
                 trackingService.getSummary("week"),
+                trackingService.getSummary("month"),
+                trackingService.getSummary("lastWeek"),
+                trackingService.getSummary("lastMonth"),
             ]);
 
             const today = settled[0].status === "fulfilled" ? settled[0].value : null;
@@ -60,6 +66,9 @@ export default function InsightsView() {
             const goalsData = settled[3].status === "fulfilled" ? settled[3].value : [];
             const deep = settled[4].status === "fulfilled" ? settled[4].value : [];
             const week = settled[5].status === "fulfilled" ? settled[5].value : null;
+            const month = settled[6].status === "fulfilled" ? settled[6].value : null;
+            const lastWeek = settled[7].status === "fulfilled" ? settled[7].value : null;
+            const lastMonth = settled[8].status === "fulfilled" ? settled[8].value : null;
 
             setMetrics(today);
             setYesterdayMetrics(yest);
@@ -68,6 +77,9 @@ export default function InsightsView() {
             setGoals(goalsProgressTodayList(goalsData));
             setDeepSessions(Array.isArray(deep) ? deep.slice(0, 5) : []);
             setWeekStats(week);
+            setMonthStats(month);
+            setLastWeekStats(lastWeek);
+            setLastMonthStats(lastMonth);
             setLastUpdated(new Date());
         } catch (err) {
             console.error("error fetching insights:", err);
@@ -182,6 +194,22 @@ export default function InsightsView() {
         return todayS - yS;
     })();
 
+    const primaryDistractionToday = metrics?.topDistractingSites?.[0] || null;
+
+    const weekDeltaPctVsLastWeek = (() => {
+        const w = Number(weekStats?.smart?.smartScore);
+        const lw = Number(lastWeekStats?.smart?.smartScore);
+        if (!Number.isFinite(w) || !Number.isFinite(lw) || lw <= 0) return null;
+        return Math.round(((w - lw) / lw) * 100);
+    })();
+
+    const monthDeltaPctVsLastMonth = (() => {
+        const m = Number(monthStats?.smart?.smartScore);
+        const lm = Number(lastMonthStats?.smart?.smartScore);
+        if (!Number.isFinite(m) || !Number.isFinite(lm) || lm <= 0) return null;
+        return Math.round(((m - lm) / lm) * 100);
+    })();
+
     const goTab = (tab) => setActiveTab(tab);
 
     const downloadTomorrowFocusIcs = useCallback(() => {
@@ -207,6 +235,34 @@ export default function InsightsView() {
         a.click();
         URL.revokeObjectURL(url);
     }, [peakMeta.best, focusSessionMinutes]);
+
+    const downloadWeekSmartReport = useCallback(async () => {
+        if (!weekStats?.smart?.smartScore) return;
+        try {
+            const { downloadSmartPeriodReportPdf } = await import("@/lib/smartPeriodReportPdf");
+            await downloadSmartPeriodReportPdf({
+                userName: user?.name,
+                rangeLabel: "Last 7 days",
+                metrics: weekStats,
+            });
+        } catch (err) {
+            console.error("Week report download failed:", err);
+        }
+    }, [weekStats, user?.name]);
+
+    const downloadMonthSmartReport = useCallback(async () => {
+        if (!monthStats?.smart?.smartScore) return;
+        try {
+            const { downloadSmartPeriodReportPdf } = await import("@/lib/smartPeriodReportPdf");
+            await downloadSmartPeriodReportPdf({
+                userName: user?.name,
+                rangeLabel: "Last 30 days",
+                metrics: monthStats,
+            });
+        } catch (err) {
+            console.error("Month report download failed:", err);
+        }
+    }, [monthStats, user?.name]);
 
     const toastBreak = () =>
         requestExtensionWorkspaceToast({
@@ -359,17 +415,29 @@ export default function InsightsView() {
                         <h2 className="text-[10px] font-black uppercase tracking-[0.35em] text-muted mb-2">Rolling 7 days</h2>
                         <p className="text-xl font-black text-foreground/95 tracking-tight">Week at a glance</p>
                         <p className="mt-3 text-sm text-muted font-medium leading-relaxed max-w-2xl">
-                            Same focus score idea as today, stretched across your last week of extension-tracked browsing. One bad
+                            Same smart productivity score idea as today, stretched across your last week of extension-tracked browsing. One bad
                             day doesn&apos;t erase the trend.
                         </p>
                         <ul className="mt-5 flex flex-wrap gap-x-10 gap-y-4 text-sm">
                             <li>
                                 <span className="block text-[10px] font-black uppercase text-muted tracking-widest mb-1">
-                                    Focus score
+                                    Smart productivity score
                                 </span>
-                                <span className="text-2xl font-black text-primary">
-                                    {weekStats?.score != null ? `${weekStats.score}%` : "—"}
-                                </span>
+                                <div className="flex items-baseline gap-3">
+                                    <span className="text-2xl font-black text-primary">
+                                        {weekStats?.smart?.smartScore != null ? `${weekStats.smart.smartScore}/100` : "—"}
+                                    </span>
+                                    {weekDeltaPctVsLastWeek != null ? (
+                                        <span
+                                            className={`text-[10px] font-bold ${
+                                                weekDeltaPctVsLastWeek >= 0 ? "text-success" : "text-orange-400"
+                                            }`}
+                                        >
+                                            {weekDeltaPctVsLastWeek >= 0 ? "+" : ""}
+                                            {weekDeltaPctVsLastWeek}% vs last week
+                                        </span>
+                                    ) : null}
+                                </div>
                             </li>
                             <li>
                                 <span className="block text-[10px] font-black uppercase text-muted tracking-widest mb-1">
@@ -392,6 +460,35 @@ export default function InsightsView() {
                                 </span>
                             </li>
                         </ul>
+                        {weekStats?.topDistractingSites?.[0]?.website ? (
+                            <p className="mt-3 text-xs text-muted font-medium leading-relaxed">
+                                Main distraction: <span className="text-foreground/90 font-bold">{weekStats.topDistractingSites[0].website}</span> for{" "}
+                                <span className="text-foreground/90 font-bold">
+                                    {formatTrackedShort(weekStats.topDistractingSites[0].timeSeconds)}
+                                </span>{" "}
+                                in the last 7 days.
+                            </p>
+                        ) : null}
+                        {weekStats?.smart ? (
+                            <p className="mt-2 text-xs text-muted font-medium leading-relaxed">
+                                Consistency:{" "}
+                                <span className="text-foreground/90 font-bold">
+                                    {weekStats.smart.productiveDays}/{weekStats.smart.rangeDays}
+                                </span>{" "}
+                                productive days. Most productive hour:{" "}
+                                <span className="text-foreground/90 font-bold">{formatHourLabel(weekStats.mostProductiveHour)}</span>.
+                            </p>
+                        ) : null}
+                        <div className="mt-4 flex flex-wrap gap-2">
+                            <button
+                                type="button"
+                                onClick={downloadWeekSmartReport}
+                                disabled={!weekStats?.smart?.smartScore}
+                                className="inline-flex items-center gap-2 rounded-2xl border-2 border-ui bg-foreground/[0.03] px-4 py-2 text-[10px] font-black uppercase tracking-widest text-foreground/90 hover:bg-primary/10 transition-colors disabled:opacity-50 disabled:pointer-events-none"
+                            >
+                                Download weekly report
+                            </button>
+                        </div>
                     </div>
                     {recentReflections.length > 0 ? (
                         <div className="w-full shrink-0 lg:max-w-sm lg:border-l border-ui lg:pl-8">
@@ -413,6 +510,92 @@ export default function InsightsView() {
                             </ul>
                         </div>
                     ) : null}
+                </div>
+            </section>
+
+            <section
+                className="glass-card rounded-[32px] border-2 border-ui p-6 md:p-8"
+                aria-label="Month at a glance"
+            >
+                <div className="min-w-0 flex-1">
+                    <h2 className="text-[10px] font-black uppercase tracking-[0.35em] text-muted mb-2">Rolling 30 days</h2>
+                    <p className="text-xl font-black text-foreground/95 tracking-tight">Month at a glance</p>
+                    <p className="mt-3 text-sm text-muted font-medium leading-relaxed max-w-2xl">
+                        Same smart productivity score idea as today, stretched across your last 30 days of extension-tracked browsing.
+                    </p>
+                    <ul className="mt-5 flex flex-wrap gap-x-10 gap-y-4 text-sm">
+                        <li>
+                            <span className="block text-[10px] font-black uppercase text-muted tracking-widest mb-1">
+                                Smart productivity score
+                            </span>
+                            <div className="flex items-baseline gap-3">
+                                <span className="text-2xl font-black text-primary">
+                                    {monthStats?.smart?.smartScore != null ? `${monthStats.smart.smartScore}/100` : "—"}
+                                </span>
+                                {monthDeltaPctVsLastMonth != null ? (
+                                    <span
+                                        className={`text-[10px] font-bold ${
+                                            monthDeltaPctVsLastMonth >= 0 ? "text-success" : "text-orange-400"
+                                        }`}
+                                    >
+                                        {monthDeltaPctVsLastMonth >= 0 ? "+" : ""}
+                                        {monthDeltaPctVsLastMonth}% vs last month
+                                    </span>
+                                ) : null}
+                            </div>
+                        </li>
+                        <li>
+                            <span className="block text-[10px] font-black uppercase text-muted tracking-widest mb-1">
+                                Productive (approx.)
+                            </span>
+                            <span className="text-2xl font-black text-foreground/90">
+                                {monthStats?.productiveTime != null
+                                    ? `${Math.round((Number(monthStats.productiveTime) / 3600) * 10) / 10}h`
+                                    : "—"}
+                            </span>
+                        </li>
+                        <li>
+                            <span className="block text-[10px] font-black uppercase text-muted tracking-widest mb-1">
+                                Distracting (approx.)
+                            </span>
+                            <span className="text-2xl font-black text-foreground/90">
+                                {monthStats?.unproductiveTime != null
+                                    ? `${Math.round((Number(monthStats.unproductiveTime) / 3600) * 10) / 10}h`
+                                    : "—"}
+                            </span>
+                        </li>
+                    </ul>
+                    {monthStats?.topDistractingSites?.[0]?.website ? (
+                        <p className="mt-3 text-xs text-muted font-medium leading-relaxed">
+                            Main distraction:{" "}
+                            <span className="text-foreground/90 font-bold">{monthStats.topDistractingSites[0].website}</span>{" "}
+                            for{" "}
+                            <span className="text-foreground/90 font-bold">
+                                {formatTrackedShort(monthStats.topDistractingSites[0].timeSeconds)}
+                            </span>{" "}
+                            in the last 30 days.
+                        </p>
+                    ) : null}
+                    {monthStats?.smart ? (
+                        <p className="mt-2 text-xs text-muted font-medium leading-relaxed">
+                            Consistency:{" "}
+                            <span className="text-foreground/90 font-bold">
+                                {monthStats.smart.productiveDays}/{monthStats.smart.rangeDays}
+                            </span>{" "}
+                            productive days. Most productive hour:{" "}
+                            <span className="text-foreground/90 font-bold">{formatHourLabel(monthStats.mostProductiveHour)}</span>.
+                        </p>
+                    ) : null}
+                    <div className="mt-4 flex flex-wrap gap-2">
+                        <button
+                            type="button"
+                            onClick={downloadMonthSmartReport}
+                            disabled={!monthStats?.smart?.smartScore}
+                            className="inline-flex items-center gap-2 rounded-2xl border-2 border-ui bg-foreground/[0.03] px-4 py-2 text-[10px] font-black uppercase tracking-widest text-foreground/90 hover:bg-primary/10 transition-colors disabled:opacity-50 disabled:pointer-events-none"
+                        >
+                            Download monthly report
+                        </button>
+                    </div>
                 </div>
             </section>
 
@@ -480,6 +663,20 @@ export default function InsightsView() {
                                     </span>
                                 )}
                                 .{" "}
+                                {metrics?.smart?.smartScore != null ? (
+                                    <span className="block mt-2 sm:inline text-muted text-base font-normal">
+                                        <span className="text-foreground/80 font-bold">Smart productivity:</span>{" "}
+                                        <span className="font-bold text-foreground">{metrics?.smart?.smartScore}/100</span>
+                                        {primaryDistractionToday?.website ? (
+                                            <>
+                                                {" "}
+                                                Main distraction: <span className="font-bold text-foreground/90">{primaryDistractionToday.website}</span>
+                                                {" "}
+                                                ({formatTrackedShort(primaryDistractionToday.timeSeconds)}).
+                                            </>
+                                        ) : null}
+                                    </span>
+                                ) : null}
                                 <span className="text-foreground/80 font-bold">Estimated attention load (latest synced hour):</span>{" "}
                                 <span className="text-secondary font-bold">{attentionFromLatestHour.band}</span>
                                 <span className="text-muted text-base font-normal block mt-2 sm:inline sm:mt-0 sm:before:content-[' ']">
@@ -904,6 +1101,15 @@ function formatTrackedShort(seconds) {
     const h = Math.floor(m / 60);
     const r = m % 60;
     return r ? `${h}h ${r}m` : `${h}h`;
+}
+
+function formatHourLabel(hour24) {
+    if (hour24 == null || hour24 === "") return "—";
+    const h = Number(hour24);
+    if (!Number.isFinite(h)) return "—";
+    const ampm = h >= 12 ? "PM" : "AM";
+    const display = h % 12 || 12;
+    return `${display} ${ampm}`;
 }
 
 function MetricRow({ label, value, sub, explain, color, fill }) {
