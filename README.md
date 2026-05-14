@@ -9,7 +9,7 @@
 ![Tailwind CSS](https://img.shields.io/badge/Tailwind-v4-06B6D4?style=for-the-badge&logo=tailwindcss)
 ![Vite](https://img.shields.io/badge/Vite-Extension%20Build-646CFF?style=for-the-badge&logo=vite)
 
-*A full-stack productivity intelligence platform — Chrome extension + Next.js dashboard + MongoDB — that tracks, classifies, and transforms your browsing behavior into actionable productivity insights.*
+*A full-stack productivity intelligence platform — Chrome extension + Next.js dashboard + MongoDB — that tracks, classifies, and transforms your browsing behavior into actionable productivity insights .*
 
 </div>
 
@@ -36,7 +36,7 @@
 
 ## 🧠 Project Overview
 
-ProdLytics is an end-to-end productivity analytics platform designed to give users genuine insight into how they spend time on the web — and tools to improve it.
+ProdLytics is an end-to-end productivity analytics platform designed to give users genuine insight into how they spend time on the web — and tools to improve it .
 
 The system works in three phases:
 
@@ -44,7 +44,7 @@ The system works in three phases:
 2. **Interpret** — A Next.js backend classifies each domain as productive, neutral, or distracting using a built-in AI-style heuristic classifier, then computes focus scores, cognitive load indicators, and hourly breakdowns.
 3. **Act** — A rich dashboard gives users access to goals, blocklists, deep-work session tracking, Focus Mode, and personalized productivity insights — all in one place.
 
-> 💡 Cognitive-style metrics are heuristic productivity indicators designed to surface patterns, not medical diagnostics.
+> 💡 Cognitive-style metrics are heuristic productivity indicators designed to surface patterns, not medical diagnostics .
 
 ---
 
@@ -313,7 +313,7 @@ This runs `npm install` in all three packages and links the shared `@prodlytics/
 cp frontend/.env.local.example frontend/.env.local
 ```
 
-Open `frontend/.env.local` and fill in your values:
+Open `frontend/.env.local` and fill in your values: v2
 
 ```env
 # ─── Required ────────────────────────────────────────
