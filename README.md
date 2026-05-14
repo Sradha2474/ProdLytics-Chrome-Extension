@@ -676,24 +676,6 @@ Building ProdLytics taught us what it means to ship a **real product** — not j
 
 ---
 
-## 👥 Contributors
-
-| Name | GitHub |
-|---|---|
-| Jan Adnan Farooq | [@adnaan-dev](https://github.com/adnaan-dev) |
-| Sradha Ram | [@sradha2474](https://github.com/sradha2474) |
-| Akeem Ali | [@akeem786](https://github.com/akeem786) |
-| Saqib Mokhtar | [@saqibmokhtar884](https://github.com/saqibmokhtar884) |
-| Mohammad Aakib Bhat | [@bhataakib02](https://github.com/bhataakib02) |
-| Satakshik Chaurasia | [@satakshik-chaurasia](https://github.com/satakshik-chaurasia) |
-
----
-
-## 📄 License
-
-This project is developed as part of an academic group project at **C.V. Raman Global University**.  
-See the `LICENSE` file at the project root for terms.
-
 ---
 
 <div align="center">
